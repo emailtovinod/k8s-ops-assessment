@@ -1,40 +1,71 @@
-# Kubernetes Operations Maturity Assessment Tool
+# Kubernetes Operation Maturity Assessment
 
-> A cloud-native microservices application designed to assess Kubernetes operations maturity, built to demonstrate microservices architecture best practices.
+> **Measure. Improve. Excel.**
+
+A cloud-native microservices application designed for CTO organizations to conduct comprehensive Kubernetes operations maturity assessments. Built to demonstrate enterprise-grade microservices architecture best practices.
 
 ## Overview
 
-This tool helps Cloud Native Architects conduct discovery workshops and enables organizations to perform self-assessments of their Kubernetes operations maturity across 10 key categories.
+This professional assessment tool enables Cloud Native Architects to conduct discovery workshops and empowers organizations to perform detailed self-assessments of their Kubernetes operations maturity across 10 critical categories with 85 expert-designed questions.
 
 ## Key Features
 
-- **Interactive Assessment UI** - User-friendly questionnaire interface
-- **Microservices Architecture** - Demonstrates cloud-native design patterns
-- **Real-time Scoring** - Instant maturity level calculation
-- **Comprehensive Reports** - Detailed analysis with recommendations
-- **Containerized Deployment** - Full Kubernetes-native application
-- **Observable & Scalable** - Built-in monitoring and auto-scaling
+### User Features
+- **Self-Registration** - Quick sign-up with Name, Organization, and Email ID
+- **Interactive Assessment** - 85 questions with 4-option maturity levels per question
+- **Auto-Save Drafts** - Never lose your progress
+- **Real-time Scoring** - Instant maturity level calculation (1-5 scale)
+- **Visual Dashboards** - Radar charts, category breakdowns, and trend analysis
+- **PDF Reports** - Professional, shareable assessment reports
+- **Assessment History** - Track improvements over time
+
+### Admin Features
+- **Question Management** - Full CRUD operations on assessment questions
+- **4-Option Editor** - Create questions with maturity levels (Initial → Optimizing)
+- **User Management** - Activate, deactivate, and manage user accounts
+- **Assessment Control** - Reset, release for editing, or finalize assessments
+- **Organization Reports** - Aggregate results by organization for benchmarking
+- **Bulk Import/Export** - JSON/CSV support for question management
+- **Analytics Dashboard** - Track platform usage and maturity trends
+
+### Enterprise Capabilities
+- **Multi-Tenancy** - Organization-based data isolation
+- **Role-Based Access** - User vs Admin permissions with JWT authentication
+- **Assessment States** - Draft → Submitted → Under Review → Finalized workflow
+- **Audit Logging** - Complete history of changes and actions
+- **Professional UI** - Enterprise-grade interface suitable for C-level presentations
 
 ## Architecture
 
-The application follows a **microservices architecture** with the following components:
+The application follows an **enhanced microservices architecture** with dual portals:
 
 ```
-┌─────────────┐
-│   Frontend  │ (React + TypeScript)
-│   Service   │
-└──────┬──────┘
-       │
-┌──────▼──────────────────────────┐
-│      API Gateway (NGINX)        │
-└──┬────────┬──────────┬──────────┘
-   │        │          │
-   ▼        ▼          ▼
-┌────────┐ ┌────────┐ ┌────────┐
-│Assess  │ │Results │ │ User   │
-│Service │ │Service │ │Service │
-└────────┘ └────────┘ └────────┘
+┌─────────────────┐  ┌─────────────────┐
+│  User Portal    │  │  Admin Portal   │
+│  (React SPA)    │  │  (React SPA)    │
+└────────┬────────┘  └────────┬────────┘
+         │                    │
+         └────────┬───────────┘
+                  │
+           ┌──────▼──────┐
+           │ API Gateway │
+           │   (NGINX)   │
+           └──────┬──────┘
+                  │
+      ┌───────────┼───────────┬───────────┬───────────┐
+      │           │           │           │           │
+┌─────▼────┐ ┌───▼────┐ ┌────▼────┐ ┌───▼────┐ ┌───▼────┐
+│   Auth   │ │  User  │ │  Org.   │ │Assess. │ │Results │
+│ Service  │ │Service │ │Service  │ │Service │ │Service │
+└──────────┘ └────────┘ └─────────┘ └────────┘ └────────┘
 ```
+
+**5 Microservices:**
+1. **Auth Service** - JWT authentication, login, RBAC, password management
+2. **User Service** - Self-registration, profile management
+3. **Organization Service** - Multi-tenant support, aggregated reporting
+4. **Assessment Service** - Question CRUD, 4-option format, version control
+5. **Results Service** - Assessment state management, scoring, PDF reports
 
 ## Technology Stack
 
