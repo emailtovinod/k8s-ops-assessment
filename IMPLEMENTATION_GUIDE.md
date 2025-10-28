@@ -119,32 +119,26 @@ kubectl port-forward -n k8s-assessment svc/user-portal 3100:80
 kubectl port-forward -n k8s-assessment svc/admin-portal 3200:80
 ```
 
-### Option 2: Helm Deployment
+### Option 2: StatefulSet Deployment (Recommended - No Helm)
 
 ```bash
-# Add required Helm repositories
-helm repo add bitnami https://charts.bitnami.com/bitnami
-helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
-helm repo update
+# Deploy PostgreSQL and Redis using StatefulSets
+kubectl apply -f kubernetes/base/postgres/statefulset.yaml
+kubectl apply -f kubernetes/base/redis/statefulset.yaml
 
-# Deploy PostgreSQL
-helm install postgres bitnami/postgresql \
-  --namespace k8s-assessment \
-  --create-namespace \
-  --set auth.username=k8sassessment \
-  --set auth.password=changeme \
-  --set auth.database=k8sassessment
+# Wait for infrastructure to be ready
+kubectl wait --for=condition=ready pod -l app=postgres -n k8s-assessment --timeout=300s
+kubectl wait --for=condition=ready pod -l app=redis -n k8s-assessment --timeout=300s
 
-# Deploy Redis
-helm install redis bitnami/redis \
-  --namespace k8s-assessment \
-  --set auth.enabled=false
+# Initialize database
+kubectl cp database/init.sql k8s-assessment/postgres-0:/tmp/
+kubectl exec -it postgres-0 -n k8s-assessment -- psql -U k8sassessment -d k8sassessment -f /tmp/init.sql
 
 # Deploy application
-helm install k8s-assessment ./kubernetes/helm-charts/k8s-assessment \
-  --namespace k8s-assessment \
-  --values ./kubernetes/helm-charts/k8s-assessment/values-prod.yaml
+kubectl apply -k kubernetes/overlays/local
 ```
+
+**Note:** StatefulSets use official PostgreSQL and Redis images, no Helm dependencies required.
 
 ### Option 3: kubectl with Kustomize
 

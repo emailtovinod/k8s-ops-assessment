@@ -172,7 +172,7 @@ kubernetes-ops-assessment/
 - kubectl 1.28+
 - Kind 0.20+ (or Minikube)
 - 8GB RAM minimum (16GB recommended)
-- Helm 3.12+ (optional - only for Bitnami charts)
+- Helm 3.12+ (optional - only for operators)
 
 ### Option 1: Local Development with Docker Compose (Fastest)
 
@@ -219,22 +219,24 @@ kubectl port-forward -n k8s-assessment svc/admin-portal 3200:80
 
 ---
 
-### Option 3: Kubernetes with Bitnami Helm Charts
+### Option 3: Quick Deployment Script
 
 ```bash
 # 1. Create Kind cluster
 ./scripts/setup-kind.sh
 
-# 2. Deploy with Bitnami charts
+# 2. Deploy everything (PostgreSQL, Redis, Application)
 ./scripts/deploy-to-kind.sh
 
 # 3. Access application
 kubectl port-forward -n k8s-assessment svc/user-portal 3100:80
 ```
 
+**Note:** The deploy-to-kind.sh script now uses StatefulSets instead of Helm charts for better reliability.
+
 ---
 
-### Option 4: Production with Operators
+### Option 4: Production with Operators (Advanced)
 
 ```bash
 # Install CloudNativePG for PostgreSQL
@@ -559,11 +561,13 @@ For questions or issues:
 |--------|-------|------------|------------------|----------|
 | **Docker Compose** | 5 min | Low | Dev/Test | Local development |
 | **StatefulSets** | 10 min | Low | Yes | Local K8s, self-hosted |
-| **Bitnami Charts** | 10 min | Medium | Dev/Test | Quick K8s setup |
+| **Quick Script** | 10 min | Low | Yes | Automated deployment |
 | **Operators** | 20 min | Medium | Yes | Production self-hosted |
 | **Cloud Managed** | 5 min | Low | Yes | Production cloud |
 
-**Recommendation**: Start with **Docker Compose** for development, use **StatefulSets** for local Kubernetes, and **Operators** or **Cloud Managed** for production.
+**Recommendation**: Start with **Docker Compose** for development, use **StatefulSets** or **Quick Script** for local Kubernetes, and **Operators** or **Cloud Managed** for production.
+
+**Note:** All deployment options now use official PostgreSQL and Redis images via StatefulSets. Bitnami Helm charts are no longer used as they have been deprecated.
 
 ---
 

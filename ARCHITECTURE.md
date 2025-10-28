@@ -357,9 +357,9 @@ kind create cluster --config kind-config.yaml
 # 2. Install NGINX Ingress
 kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/main/deploy/static/provider/kind/deploy.yaml
 
-# 3. Deploy PostgreSQL & Redis
-helm install postgres bitnami/postgresql
-helm install redis bitnami/redis
+# 3. Deploy PostgreSQL & Redis with StatefulSets
+kubectl apply -f kubernetes/base/postgres/statefulset.yaml
+kubectl apply -f kubernetes/base/redis/statefulset.yaml
 
 # 4. Deploy microservices
 kubectl apply -k kubernetes/overlays/local

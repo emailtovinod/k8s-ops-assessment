@@ -1,6 +1,17 @@
 # Alternative Deployment Options for PostgreSQL and Redis
 
-This guide provides multiple alternatives to Bitnami Helm charts for deploying PostgreSQL and Redis in Kubernetes.
+> **⚠️ Important Update:** Bitnami has deprecated many of their free public Helm charts. This guide provides production-ready alternatives using official images, Kubernetes operators, and cloud-managed services.
+
+This guide provides multiple alternatives for deploying PostgreSQL and Redis in Kubernetes without relying on Bitnami Helm charts.
+
+## Why Alternatives are Needed
+
+Bitnami has announced the deprecation of their public Helm chart repository, affecting many users who relied on these charts for database deployments. This guide provides better, more maintainable alternatives:
+
+- **StatefulSets**: Direct deployment using official PostgreSQL and Redis images
+- **Operators**: Cloud-native operators with advanced features (HA, backup, PITR)
+- **Managed Services**: Cloud provider managed databases
+- **Other Helm Charts**: Alternative community or vendor-supported charts
 
 ## Table of Contents
 
