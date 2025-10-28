@@ -1,0 +1,186 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: k8s-assessment-postgres
+    environment:
+      POSTGRES_USER: k8sassessment
+      POSTGRES_PASSWORD: devpassword
+      POSTGRES_DB: k8sassessment
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U k8sassessment"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: k8s-assessment-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # Auth Service
+  auth-service:
+    build:
+      context: ./services/auth-service
+      dockerfile: Dockerfile
+    container_name: auth-service
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      DATABASE_URL: postgresql://k8sassessment:devpassword@postgres:5432/k8sassessment
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: dev-secret-change-in-production
+      JWT_EXPIRES_IN: 15m
+      REFRESH_TOKEN_EXPIRES_IN: 7d
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./services/auth-service/src:/app/src
+    command: npm run dev
+
+  # User Service
+  user-service:
+    build:
+      context: ./services/user-service
+      dockerfile: Dockerfile
+    container_name: user-service
+    environment:
+      NODE_ENV: development
+      PORT: 3001
+      DATABASE_URL: postgresql://k8sassessment:devpassword@postgres:5432/k8sassessment
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: dev-secret-change-in-production
+    ports:
+      - "3001:3001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./services/user-service/src:/app/src
+    command: npm run dev
+
+  # Organization Service
+  organization-service:
+    build:
+      context: ./services/organization-service
+      dockerfile: Dockerfile
+    container_name: organization-service
+    environment:
+      NODE_ENV: development
+      PORT: 3002
+      DATABASE_URL: postgresql://k8sassessment:devpassword@postgres:5432/k8sassessment
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: dev-secret-change-in-production
+    ports:
+      - "3002:3002"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./services/organization-service/src:/app/src
+    command: npm run dev
+
+  # Assessment Service
+  assessment-service:
+    build:
+      context: ./services/assessment-service
+      dockerfile: Dockerfile
+    container_name: assessment-service
+    environment:
+      NODE_ENV: development
+      PORT: 3003
+      DATABASE_URL: postgresql://k8sassessment:devpassword@postgres:5432/k8sassessment
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: dev-secret-change-in-production
+    ports:
+      - "3003:3003"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./services/assessment-service/src:/app/src
+    command: npm run dev
+
+  # Results Service
+  results-service:
+    build:
+      context: ./services/results-service
+      dockerfile: Dockerfile
+    container_name: results-service
+    environment:
+      NODE_ENV: development
+      PORT: 3004
+      DATABASE_URL: postgresql://k8sassessment:devpassword@postgres:5432/k8sassessment
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: dev-secret-change-in-production
+    ports:
+      - "3004:3004"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./services/results-service/src:/app/src
+    command: npm run dev
+
+  # User Portal Frontend
+  user-portal:
+    build:
+      context: ./frontend/user-portal
+      dockerfile: Dockerfile.dev
+    container_name: user-portal
+    environment:
+      VITE_API_URL: http://localhost:8080/api/v1
+    ports:
+      - "3100:3100"
+    volumes:
+      - ./frontend/user-portal/src:/app/src
+      - ./frontend/user-portal/public:/app/public
+    command: npm run dev
+
+  # Admin Portal Frontend
+  admin-portal:
+    build:
+      context: ./frontend/admin-portal
+      dockerfile: Dockerfile.dev
+    container_name: admin-portal
+    environment:
+      VITE_API_URL: http://localhost:8080/api/v1
+    ports:
+      - "3200:3200"
+    volumes:
+      - ./frontend/admin-portal/src:/app/src
+      - ./frontend/admin-portal/public:/app/public
+    command: npm run dev
+
+volumes:
+  postgres_data:
+  redis_data:
