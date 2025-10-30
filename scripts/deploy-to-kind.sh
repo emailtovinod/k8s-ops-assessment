@@ -66,15 +66,16 @@ echo "Copying init.sql to PostgreSQL pod..."
 # Copy the init.sql file to the pod
 kubectl cp database/init.sql k8s-assessment/postgres-0:/tmp/init.sql
 
-# Execute the init script
-kubectl exec -it postgres-0 -n k8s-assessment -- \
+# Execute the init script without requesting an interactive TTY so the script can
+# run non-interactively in CI/CD pipelines
+kubectl exec -n k8s-assessment postgres-0 -- \
   psql -U k8sassessment -d k8sassessment -f /tmp/init.sql
 
 echo "✅ Database schema initialized!"
 
 # Test Redis connection
 echo "🔍 Testing Redis connection..."
-kubectl exec -it redis-0 -n k8s-assessment -- redis-cli ping
+kubectl exec -n k8s-assessment redis-0 -- redis-cli ping
 
 echo "✅ Redis is working!"
 
@@ -105,7 +106,7 @@ done
 
 # Deploy application services (when manifests are ready)
 echo "🎯 Deploying application services..."
-kubectl apply -k kubernetes/overlays/local || echo "Application manifests not yet complete, skipping..."
+kubectl apply -k kubernetes/overlays/local
 
 # Wait for deployments (if they exist)
 echo "⏳ Waiting for application deployments..."
