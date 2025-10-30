@@ -21,6 +21,15 @@ app.get('/health', (_req: Request, res: Response) => {
   });
 });
 
+// Readiness probe endpoint
+app.get('/ready', (_req: Request, res: Response) => {
+  res.status(200).json({
+    status: 'ready',
+    service: 'auth-service',
+    timestamp: new Date().toISOString()
+  });
+});
+
 // API routes
 app.post('/api/auth/login', (_req: Request, res: Response) => {
   res.status(501).json({
