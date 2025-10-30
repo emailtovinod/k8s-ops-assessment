@@ -1,0 +1,19 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+images:
+  - name: k8s-assessment/auth-service
+    newTag: latest
+  - name: k8s-assessment/user-service
+    newTag: latest
+  - name: k8s-assessment/organization-service
+    newTag: latest
+  - name: k8s-assessment/assessment-service
+    newTag: latest
+  - name: k8s-assessment/results-service
+    newTag: latest
+  - name: k8s-assessment/user-portal
+    newTag: latest
+  - name: k8s-assessment/admin-portal
+    newTag: latest
