@@ -66,48 +66,60 @@ echo "Copying init.sql to PostgreSQL pod..."
 # Copy the init.sql file to the pod
 kubectl cp database/init.sql k8s-assessment/postgres-0:/tmp/init.sql
 
-# Execute the init script
-kubectl exec -it postgres-0 -n k8s-assessment -- \
+# Execute the init script without requiring an interactive TTY so it works in CI pipelines
+kubectl exec -n k8s-assessment postgres-0 -- \
   psql -U k8sassessment -d k8sassessment -f /tmp/init.sql
 
 echo "✅ Database schema initialized!"
 
 # Test Redis connection
 echo "🔍 Testing Redis connection..."
-kubectl exec -it redis-0 -n k8s-assessment -- redis-cli ping
+kubectl exec -n k8s-assessment redis-0 -- redis-cli ping
 
 echo "✅ Redis is working!"
 
 # Build and load Docker images
 echo ""
 echo "🐳 Building Docker images..."
+./scripts/build-images.sh
+
+# Load images into Kind
+echo "📥 Loading images into Kind cluster..."
 REGISTRY="k8s-assessment"
 TAG="latest"
 
-# Note: This assumes you have the actual service code implemented
-# For now, we'll skip building images until the code is implemented
+IMAGES=(
+  "auth-service"
+  "user-service"
+  "organization-service"
+  "assessment-service"
+  "results-service"
+  "user-portal"
+  "admin-portal"
+)
+
+for image in "${IMAGES[@]}"; do
+  echo "Loading $image..."
+  kind load docker-image "$REGISTRY/$image:$TAG" --name k8s-assessment || echo "Image $image not found, skipping..."
+done
+
+# Deploy application services
+echo "🎯 Deploying application services..."
+kubectl apply -k kubernetes/overlays/local
+
+# Wait for deployments to become available (if any exist)
+echo "⏳ Waiting for application deployments..."
+kubectl wait --for=condition=available deployment \
+  --all \
+  --namespace=k8s-assessment \
+  --timeout=300s 2>/dev/null || echo "No application deployments found yet"
 
 echo ""
-echo "⚠️  Note: Application services (auth, user, organization, assessment, results)"
-echo "   need to be implemented and built. Once code is ready, run:"
-echo "   ./scripts/build-images.sh"
-echo "   Then load into Kind with:"
-echo "   kind load docker-image k8s-assessment/auth-service:latest --name k8s-assessment"
+echo "✅ Deployment complete!"
 echo ""
-
-# Deploy application services (when ready)
-# echo "🎯 Deploying application services..."
-# kubectl apply -k kubernetes/overlays/local
-
-echo ""
-echo "✅ Infrastructure deployment complete!"
-echo ""
-echo "📝 Next steps:"
-echo "1. Implement backend services (auth, user, organization, assessment, results)"
-echo "2. Build Docker images: ./scripts/build-images.sh"
-echo "3. Load images into Kind"
-echo "4. Deploy application: kubectl apply -k kubernetes/overlays/local"
-echo "5. Access via port-forward or ingress"
+echo "📝 Access the application:"
+echo "  User Portal:  kubectl port-forward -n k8s-assessment svc/user-portal 3100:80"
+echo "  Admin Portal: kubectl port-forward -n k8s-assessment svc/admin-portal 3200:80"
 echo ""
 echo "🔗 Access PostgreSQL locally:"
 echo "   kubectl port-forward -n k8s-assessment svc/postgres-lb 5432:5432"
