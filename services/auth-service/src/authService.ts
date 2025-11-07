@@ -397,10 +397,17 @@ export class AuthService {
   private async generateRefreshToken(userId: string): Promise<string> {
     const token = crypto.randomBytes(64).toString('hex');
     const expiresAt = new Date();
-    expiresAt.setDate(
-      expiresAt.getDate() +
-        parseInt(REFRESH_TOKEN_EXPIRES_IN.replace('d', ''))
-    );
+    
+    // Parse expiration time (supports format like '7d', defaults to 7 days)
+    const expiresInStr = REFRESH_TOKEN_EXPIRES_IN;
+    const match = expiresInStr.match(/^(\d+)d$/);
+    const days = match ? parseInt(match[1], 10) : 7;
+    
+    if (isNaN(days) || days <= 0) {
+      throw new Error('Invalid REFRESH_TOKEN_EXPIRES_IN configuration');
+    }
+    
+    expiresAt.setDate(expiresAt.getDate() + days);
 
     await pool.query(
       `INSERT INTO refresh_tokens (user_id, token, expires_at)

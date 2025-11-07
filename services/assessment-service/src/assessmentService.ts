@@ -3,6 +3,8 @@ import pool from './db';
 interface Question {
   id: string;
   categoryId: string;
+  categoryName?: string;
+  categorySlug?: string;
   questionText: string;
   description?: string;
   helpText?: string;
@@ -318,7 +320,7 @@ export class AssessmentService {
         description: opt.description,
         displayOrder: opt.display_order,
       })),
-    } as any;
+    };
   }
 
   private async calculateProgress(assessmentId: string) {

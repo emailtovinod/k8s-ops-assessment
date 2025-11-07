@@ -61,7 +61,17 @@ router.get('/:assessmentId/report/pdf', async (req: Request, res: Response) => {
   try {
     const { assessmentId } = req.params;
     const report = await resultsService.getReport(assessmentId);
-    const pdfBuffer = await generatePDFReport(report);
+    
+    let pdfBuffer: Buffer;
+    try {
+      pdfBuffer = await generatePDFReport(report);
+    } catch (pdfError) {
+      console.error('PDF generation error:', pdfError);
+      return res.status(500).json({
+        success: false,
+        error: 'Failed to generate PDF document. Please try again or contact support.',
+      });
+    }
 
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader(
@@ -79,10 +89,10 @@ router.get('/:assessmentId/report/pdf', async (req: Request, res: Response) => {
       });
     }
 
-    console.error('Generate PDF error:', error);
+    console.error('Get report error:', error);
     return res.status(500).json({
       success: false,
-      error: 'Failed to generate PDF report',
+      error: 'Failed to retrieve assessment report',
     });
   }
 });

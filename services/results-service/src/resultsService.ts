@@ -3,6 +3,7 @@ import pool from './db';
 interface CategoryScore {
   categoryId: string;
   categoryName: string;
+  categorySlug?: string;
   totalQuestions: number;
   answeredQuestions: number;
   totalScore: number;
