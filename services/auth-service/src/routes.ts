@@ -140,6 +140,16 @@ router.post('/login', async (req: Request, res: Response) => {
 // Logout
 router.post('/logout', async (req: Request, res: Response) => {
   try {
+    const ip = req.ip || req.socket.remoteAddress || 'unknown';
+    
+    // Rate limit: 20 logout attempts per 15 minutes per IP
+    if (rateLimit(`logout:${ip}`, 20, 15 * 60 * 1000)) {
+      return res.status(429).json({
+        success: false,
+        error: 'Too many requests. Please try again later.',
+      });
+    }
+
     const refreshToken = req.cookies.refreshToken;
     const userId = req.body.userId; // Should come from auth middleware in production
 
@@ -307,6 +317,16 @@ router.post('/refresh', async (req: Request, res: Response) => {
 // Verify token (for middleware to check if token is valid)
 router.post('/verify', async (req: Request, res: Response) => {
   try {
+    const ip = req.ip || req.socket.remoteAddress || 'unknown';
+    
+    // Rate limit: 100 verify attempts per minute per IP
+    if (rateLimit(`verify:${ip}`, 100, 60 * 1000)) {
+      return res.status(429).json({
+        success: false,
+        error: 'Too many requests. Please try again later.',
+      });
+    }
+
     const authHeader = req.headers.authorization;
 
     if (!authHeader || !authHeader.startsWith('Bearer ')) {

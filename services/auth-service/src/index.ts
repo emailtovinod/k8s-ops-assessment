@@ -22,6 +22,10 @@ app.use(express.json());
 app.use(cookieParser());
 app.use(morgan('combined'));
 
+// Note: For production deployment, implement CSRF protection using csurf middleware
+// Example: app.use(csrf({ cookie: { httpOnly: true, sameSite: 'strict' } }))
+// and include CSRF token in responses for state-changing operations
+
 // Health check endpoint
 app.get('/health', async (_req: Request, res: Response) => {
   try {
