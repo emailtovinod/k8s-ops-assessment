@@ -1,6 +1,7 @@
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
+import ms from 'ms';
 import pool from './db';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret-change-in-production';
@@ -398,16 +399,14 @@ export class AuthService {
     const token = crypto.randomBytes(64).toString('hex');
     const expiresAt = new Date();
     
-    // Parse expiration time (supports format like '7d', defaults to 7 days)
-    const expiresInStr = REFRESH_TOKEN_EXPIRES_IN;
-    const match = expiresInStr.match(/^(\d+)d$/);
-    const days = match ? parseInt(match[1], 10) : 7;
+    // Parse expiration time with ms library for flexibility (supports '7d', '1w', '168h', etc.)
+    const expiresInMs = ms(REFRESH_TOKEN_EXPIRES_IN as any);
     
-    if (isNaN(days) || days <= 0) {
+    if (typeof expiresInMs !== 'number' || expiresInMs <= 0) {
       throw new Error('Invalid REFRESH_TOKEN_EXPIRES_IN configuration');
     }
     
-    expiresAt.setDate(expiresAt.getDate() + days);
+    expiresAt.setTime(expiresAt.getTime() + expiresInMs);
 
     await pool.query(
       `INSERT INTO refresh_tokens (user_id, token, expires_at)
