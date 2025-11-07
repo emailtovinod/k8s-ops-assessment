@@ -384,21 +384,50 @@ logcli query '{app="assessment-service"}'
 
 ## API Documentation
 
-### Assessment Service API
+Complete API documentation is available in [API_DOCUMENTATION.md](./API_DOCUMENTATION.md).
 
-- `GET /api/v1/assessments` - List all assessment templates
-- `GET /api/v1/assessments/{id}` - Get specific assessment
-- `GET /api/v1/questions` - Get questions by category
-- `GET /api/v1/categories` - List all categories
+### Quick Reference
 
-### Results Service API
+**Auth Service (Port 3000)**
+- `POST /api/auth/register` - User registration
+- `POST /api/auth/login` - User login with JWT
+- `POST /api/auth/logout` - User logout
+- `POST /api/auth/password-reset/request` - Request password reset
+- `POST /api/auth/password-reset/confirm` - Confirm password reset
+- `POST /api/auth/verify-email` - Verify email address
+- `POST /api/auth/refresh` - Refresh access token
+- `POST /api/auth/verify` - Verify token validity
 
-- `POST /api/v1/results` - Submit assessment results
-- `GET /api/v1/results/{sessionId}` - Get assessment results
-- `GET /api/v1/results/{sessionId}/report` - Generate PDF report
-- `GET /api/v1/analytics` - Aggregate analytics
+**Assessment Service (Port 3003)**
+- `POST /api/assessments` - Create new assessment or get existing draft
+- `GET /api/assessments/in-progress` - Get user's in-progress assessment
+- `GET /api/assessments/:id` - Get assessment details
+- `GET /api/assessments/:id/current` - Get current question with progress
+- `POST /api/assessments/:id/answer` - Submit answer to question
+- `POST /api/assessments/:id/complete` - Complete assessment
+- `GET /api/assessments/meta/categories` - Get all categories
+- `GET /api/assessments/meta/categories/:id/questions` - Get questions by category
 
-Full API documentation available at: `http://localhost:8080/api/docs`
+**Results Service (Port 3004)**
+- `POST /api/results/:id/calculate` - Calculate and store scores
+- `GET /api/results/:id/report` - Get full assessment report (JSON)
+- `GET /api/results/:id/report/pdf` - Download PDF report
+- `GET /api/results/:id/recommendations` - Get recommendations
+
+### Environment Variables
+
+**Auth Service:**
+- `JWT_SECRET` - Secret key for JWT signing (required in production)
+- `JWT_EXPIRES_IN` - Access token expiration (default: '15m')
+- `REFRESH_TOKEN_EXPIRES_IN` - Refresh token expiration (default: '7d')
+- `EMAIL_VERIFICATION_REQUIRED` - Enable email verification (default: 'false')
+- `DATABASE_URL` - PostgreSQL connection string
+- `CORS_ORIGIN` - Allowed CORS origin (default: 'http://localhost:3100')
+
+**Assessment & Results Services:**
+- `DATABASE_URL` - PostgreSQL connection string
+- `CORS_ORIGIN` - Allowed CORS origin
+- `PORT` - Service port (3003 for assessment, 3004 for results)
 
 ## Design Patterns Demonstrated
 
@@ -437,13 +466,13 @@ For questions or issues:
 
 ## Implementation Status
 
-### ✅ Completed (50% Overall)
+### ✅ Completed (75% Overall)
 
 **Architecture & Design (100%)**
 - ✅ Complete microservices architecture (5 services)
 - ✅ Enhanced architecture with auth, admin, multi-org
 - ✅ Professional UX/UI design system
-- ✅ Database schema with 20+ tables
+- ✅ Database schema with 20+ tables including password_reset_tokens and recommendations
 - ✅ Sample questionnaire with 85 questions (4 options each)
 
 **Infrastructure (100%)**
@@ -458,6 +487,18 @@ For questions or issues:
 **Database (100%)**
 - ✅ Complete schema with init.sql
 - ✅ Users, organizations, categories, questions, assessments
+- ✅ Password reset tokens table
+- ✅ Recommendations table with global and category-specific recommendations
+- ✅ Assessment state machine
+- ✅ Seed data with admin user
+
+**Backend Services (100%)**
+- ✅ **Auth Service** - Complete with registration, login, password reset, email verification, JWT tokens
+- ✅ **Assessment Service** - Complete with assessment CRUD, question navigation, progress tracking, auto-save
+- ✅ **Results Service** - Complete with scoring calculation, recommendations engine, PDF report generation
+- ✅ All services with health checks and database connectivity
+- ✅ Comprehensive error handling and validation
+- ✅ Rate limiting for auth endpoints
 - ✅ 4-option question format
 - ✅ Assessment state machine
 - ✅ Seed data with admin user
@@ -467,18 +508,14 @@ For questions or issues:
 - ✅ JWT authentication middleware
 - ✅ RBAC middleware
 
-### 🚧 Requires Implementation (50%)
+### 🚧 Requires Implementation (25%)
 
-**Backend Services (20%)**
-- 🚧 Auth Service (structure ready)
-- 🚧 User Service (structure ready)
-- 🚧 Organization Service (structure ready)
-- 🚧 Assessment Service (structure ready)
-- 🚧 Results Service (structure ready)
-
-**Frontend Applications (20%)**
-- 🚧 User Portal (structure & design ready)
-- 🚧 Admin Portal (structure & design ready)
+**Frontend Applications (30%)**
+- 🚧 User Portal (structure & design ready, needs API integration)
+- 🚧 Admin Portal (structure & design ready, needs API integration)
+- 🚧 Authentication pages and context
+- 🚧 Assessment wizard with real-time progress
+- 🚧 Results visualization and PDF download
 
 **Deployment (40%)**
 - 🚧 Dockerfiles for all services
