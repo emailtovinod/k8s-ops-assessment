@@ -38,7 +38,7 @@ services:
   auth-service:
     build:
       context: ./services/auth-service
-      dockerfile: Dockerfile
+      dockerfile: Dockerfile.dev
     container_name: auth-service
     environment:
       NODE_ENV: development
@@ -63,7 +63,7 @@ services:
   user-service:
     build:
       context: ./services/user-service
-      dockerfile: Dockerfile
+      dockerfile: Dockerfile.dev
     container_name: user-service
     environment:
       NODE_ENV: development
@@ -86,7 +86,7 @@ services:
   organization-service:
     build:
       context: ./services/organization-service
-      dockerfile: Dockerfile
+      dockerfile: Dockerfile.dev
     container_name: organization-service
     environment:
       NODE_ENV: development
@@ -109,7 +109,7 @@ services:
   assessment-service:
     build:
       context: ./services/assessment-service
-      dockerfile: Dockerfile
+      dockerfile: Dockerfile.dev
     container_name: assessment-service
     environment:
       NODE_ENV: development
@@ -132,7 +132,7 @@ services:
   results-service:
     build:
       context: ./services/results-service
-      dockerfile: Dockerfile
+      dockerfile: Dockerfile.dev
     container_name: results-service
     environment:
       NODE_ENV: development
