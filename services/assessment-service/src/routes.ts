@@ -1,25 +1,56 @@
 import { Router, Request, Response } from 'express';
+import { ZodError } from 'zod';
 import { assessmentService } from './assessmentService';
 import { submitAnswerSchema } from './validation';
-import { ZodError } from 'zod';
+import { authMiddleware, JWTPayload } from './middleware/authMiddleware';
 
 const router = Router();
 
-// Middleware to extract user from token (simplified - in production use proper auth middleware)
+// Public metadata endpoints
+router.get('/meta/categories', async (_req: Request, res: Response) => {
+  try {
+    const categories = await assessmentService.getCategories();
+
+    return res.status(200).json({
+      success: true,
+      data: categories,
+    });
+  } catch (error) {
+    console.error('Get categories error:', error);
+    return res.status(500).json({
+      success: false,
+      error: 'Failed to retrieve categories',
+    });
+  }
+});
+
+router.get('/meta/categories/:categoryId/questions', async (req: Request, res: Response) => {
+  try {
+    const { categoryId } = req.params;
+    const questions = await assessmentService.getQuestionsByCategory(categoryId);
+
+    return res.status(200).json({
+      success: true,
+      data: questions,
+    });
+  } catch (error) {
+    console.error('Get questions error:', error);
+    return res.status(500).json({
+      success: false,
+      error: 'Failed to retrieve questions',
+    });
+  }
+});
+
 interface AuthenticatedRequest extends Request {
-  user?: {
-    userId: string;
-    organizationId: string;
-    role: string;
-  };
+  user?: JWTPayload;
 }
 
 // Create new assessment or get existing draft
-router.post('/', async (req: AuthenticatedRequest, res: Response) => {
+router.post('/', authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
   try {
-    // In production, get from auth middleware
-    const userId = req.body.userId || req.user?.userId;
-    const organizationId = req.body.organizationId || req.user?.organizationId;
+    const userId = req.user?.userId;
+    const organizationId = req.user?.organizationId;
 
     if (!userId || !organizationId) {
       return res.status(401).json({
@@ -44,9 +75,9 @@ router.post('/', async (req: AuthenticatedRequest, res: Response) => {
 });
 
 // Get in-progress assessment
-router.get('/in-progress', async (req: AuthenticatedRequest, res: Response) => {
+router.get('/in-progress', authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const userId = req.query.userId as string || req.user?.userId;
+    const userId = req.user?.userId;
 
     if (!userId) {
       return res.status(401).json({
@@ -78,21 +109,39 @@ router.get('/in-progress', async (req: AuthenticatedRequest, res: Response) => {
 });
 
 // Get assessment by ID
-router.get('/:id', async (req: AuthenticatedRequest, res: Response) => {
+router.get('/:id', authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
-    const assessment = await assessmentService.getAssessment(id);
+    const userId = req.user?.userId;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        error: 'Authentication required',
+      });
+    }
+
+    const assessment = await assessmentService.getAssessment(id, userId);
 
     return res.status(200).json({
       success: true,
       data: assessment,
     });
   } catch (error) {
-    if (error instanceof Error && error.message === 'Assessment not found') {
-      return res.status(404).json({
-        success: false,
-        error: error.message,
-      });
+    if (error instanceof Error) {
+      if (error.message === 'Assessment not found') {
+        return res.status(404).json({
+          success: false,
+          error: error.message,
+        });
+      }
+
+      if (error.message === 'Unauthorized access to assessment') {
+        return res.status(403).json({
+          success: false,
+          error: error.message,
+        });
+      }
     }
 
     console.error('Get assessment error:', error);
@@ -104,10 +153,10 @@ router.get('/:id', async (req: AuthenticatedRequest, res: Response) => {
 });
 
 // Get current question for assessment
-router.get('/:id/current', async (req: AuthenticatedRequest, res: Response) => {
+router.get('/:id/current', authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
-    const userId = req.query.userId as string || req.user?.userId;
+    const userId = req.user?.userId;
 
     if (!userId) {
       return res.status(401).json({
@@ -123,12 +172,20 @@ router.get('/:id/current', async (req: AuthenticatedRequest, res: Response) => {
       data: result,
     });
   } catch (error) {
-    if (error instanceof Error && 
-        (error.message.includes('not found') || error.message.includes('unauthorized'))) {
-      return res.status(404).json({
-        success: false,
-        error: error.message,
-      });
+    if (error instanceof Error) {
+      if (error.message.includes('not found')) {
+        return res.status(404).json({
+          success: false,
+          error: error.message,
+        });
+      }
+
+      if (error.message.includes('unauthorized')) {
+        return res.status(403).json({
+          success: false,
+          error: error.message,
+        });
+      }
     }
 
     console.error('Get current question error:', error);
@@ -140,10 +197,10 @@ router.get('/:id/current', async (req: AuthenticatedRequest, res: Response) => {
 });
 
 // Submit answer
-router.post('/:id/answer', async (req: AuthenticatedRequest, res: Response) => {
+router.post('/:id/answer', authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
-    const userId = req.body.userId || req.user?.userId;
+    const userId = req.user?.userId;
 
     if (!userId) {
       return res.status(401).json({
@@ -175,6 +232,13 @@ router.post('/:id/answer', async (req: AuthenticatedRequest, res: Response) => {
     }
 
     if (error instanceof Error) {
+      if (error.message === 'Assessment not found or unauthorized' || error.message.includes('unauthorized')) {
+        return res.status(403).json({
+          success: false,
+          error: error.message,
+        });
+      }
+
       return res.status(400).json({
         success: false,
         error: error.message,
@@ -190,10 +254,10 @@ router.post('/:id/answer', async (req: AuthenticatedRequest, res: Response) => {
 });
 
 // Complete assessment
-router.post('/:id/complete', async (req: AuthenticatedRequest, res: Response) => {
+router.post('/:id/complete', authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
-    const userId = req.body.userId || req.user?.userId;
+    const userId = req.user?.userId;
 
     if (!userId) {
       return res.status(401).json({
@@ -211,6 +275,13 @@ router.post('/:id/complete', async (req: AuthenticatedRequest, res: Response) =>
     });
   } catch (error) {
     if (error instanceof Error) {
+      if (error.message.includes('unauthorized')) {
+        return res.status(403).json({
+          success: false,
+          error: error.message,
+        });
+      }
+
       return res.status(400).json({
         success: false,
         error: error.message,
@@ -221,43 +292,6 @@ router.post('/:id/complete', async (req: AuthenticatedRequest, res: Response) =>
     return res.status(500).json({
       success: false,
       error: 'Failed to complete assessment',
-    });
-  }
-});
-
-// Get all categories
-router.get('/meta/categories', async (_req: Request, res: Response) => {
-  try {
-    const categories = await assessmentService.getCategories();
-
-    return res.status(200).json({
-      success: true,
-      data: categories,
-    });
-  } catch (error) {
-    console.error('Get categories error:', error);
-    return res.status(500).json({
-      success: false,
-      error: 'Failed to retrieve categories',
-    });
-  }
-});
-
-// Get questions by category
-router.get('/meta/categories/:categoryId/questions', async (req: Request, res: Response) => {
-  try {
-    const { categoryId } = req.params;
-    const questions = await assessmentService.getQuestionsByCategory(categoryId);
-
-    return res.status(200).json({
-      success: true,
-      data: questions,
-    });
-  } catch (error) {
-    console.error('Get questions error:', error);
-    return res.status(500).json({
-      success: false,
-      error: 'Failed to retrieve questions',
     });
   }
 });
