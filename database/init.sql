@@ -290,6 +290,35 @@ CREATE TABLE IF NOT EXISTS organization_reports (
 CREATE INDEX idx_org_reports_organization ON organization_reports(organization_id);
 CREATE INDEX idx_org_reports_date ON organization_reports(report_date DESC);
 
+-- Password reset tokens (separate table for better token management)
+CREATE TABLE IF NOT EXISTS password_reset_tokens (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token VARCHAR(255) NOT NULL UNIQUE,
+    expires_at TIMESTAMP NOT NULL,
+    used_at TIMESTAMP,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE INDEX idx_password_reset_user ON password_reset_tokens(user_id);
+CREATE INDEX idx_password_reset_token ON password_reset_tokens(token);
+CREATE INDEX idx_password_reset_expires ON password_reset_tokens(expires_at);
+
+-- Recommendations (for maturity level guidance)
+CREATE TABLE IF NOT EXISTS recommendations (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    category_id UUID REFERENCES categories(id) ON DELETE CASCADE,
+    maturity_level INT NOT NULL,
+    recommendation_text TEXT NOT NULL,
+    priority VARCHAR(20) DEFAULT 'medium',
+    created_at TIMESTAMP DEFAULT NOW(),
+    CONSTRAINT chk_rec_maturity CHECK (maturity_level BETWEEN 1 AND 5),
+    CONSTRAINT chk_rec_priority CHECK (priority IN ('low', 'medium', 'high', 'critical'))
+);
+
+CREATE INDEX idx_recommendations_category ON recommendations(category_id);
+CREATE INDEX idx_recommendations_maturity ON recommendations(maturity_level);
+
 -- =====================================================
 -- SEED DATA
 -- =====================================================
@@ -300,10 +329,11 @@ INSERT INTO organizations (id, name, slug, domain, industry, size, country) VALU
 ON CONFLICT (id) DO NOTHING;
 
 -- Create default admin user (password: Admin123!)
+-- Hash generated with bcrypt cost factor 12
 INSERT INTO users (id, email, password_hash, name, organization_id, role, email_verified) VALUES
 ('11111111-1111-1111-1111-111111111111',
  'admin@k8sassessment.local',
- '$2b$10$rKZWpQQy7Z7Z7Z7Z7Z7Z7eZ7Z7Z7Z7Z7Z7Z7Z7Z7Z7Z7Z7Z7Z7Z7Z',
+ '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewY5GyYIeSZwj3.u',
  'System Administrator',
  '11111111-1111-1111-1111-111111111111',
  'admin',
@@ -326,7 +356,7 @@ ON CONFLICT (id) DO NOTHING;
 
 -- Sample question (Security - RBAC)
 INSERT INTO questions (id, category_id, question_text, description, display_order) VALUES
-('q1111111-1111-1111-1111-111111111111',
+('11111111-1111-1111-1111-111111111111',
  'c4444444-4444-4444-4444-444444444444',
  'How is Role-Based Access Control (RBAC) implemented in your Kubernetes clusters?',
  'Assess the maturity of RBAC implementation and access control policies',
@@ -335,26 +365,40 @@ ON CONFLICT (id) DO NOTHING;
 
 -- Question options
 INSERT INTO question_options (question_id, option_text, maturity_level, score, description, display_order) VALUES
-('q1111111-1111-1111-1111-111111111111',
+('11111111-1111-1111-1111-111111111111',
  'No RBAC configured; all users have cluster-admin access or use default service accounts',
  1, 25,
  'Initial - Significant security risk with overly permissive access',
  1),
-('q1111111-1111-1111-1111-111111111111',
+('11111111-1111-1111-1111-111111111111',
  'Basic RBAC with namespace-level roles for different teams, but no regular audits',
  2, 50,
  'Developing - Some access control implemented but not comprehensive',
  2),
-('q1111111-1111-1111-1111-111111111111',
+('11111111-1111-1111-1111-111111111111',
  'Comprehensive RBAC with principle of least privilege, regularly audited, and documented',
  3, 75,
  'Defined - Good security posture with documented policies and regular reviews',
  3),
-('q1111111-1111-1111-1111-111111111111',
+('11111111-1111-1111-1111-111111111111',
  'Advanced RBAC with automated policy enforcement, SSO/IdP integration, continuous compliance monitoring, and audit logging',
  4, 100,
  'Optimizing - Enterprise-grade security with full automation and continuous improvement',
  4)
+ON CONFLICT DO NOTHING;
+
+-- Sample recommendations for Security category
+INSERT INTO recommendations (category_id, maturity_level, recommendation_text, priority) VALUES
+('c4444444-4444-4444-4444-444444444444', 1, 'Implement basic RBAC with namespace-level roles. Start by defining roles for different teams and removing cluster-admin access where not necessary.', 'critical'),
+('c4444444-4444-4444-4444-444444444444', 2, 'Conduct regular RBAC audits and document access control policies. Implement the principle of least privilege across all services.', 'high'),
+('c4444444-4444-4444-4444-444444444444', 3, 'Integrate with enterprise SSO/IdP solutions. Set up automated compliance monitoring and implement pod security policies.', 'medium'),
+('c4444444-4444-4444-4444-444444444444', 4, 'Implement continuous security scanning, automated policy enforcement, and advanced threat detection. Consider service mesh integration for mTLS.', 'low'),
+-- Global recommendations
+(NULL, 1, 'Focus on establishing foundational practices across all categories. Prioritize security and observability as your first steps.', 'high'),
+(NULL, 2, 'Standardize your processes and begin documentation. Implement basic automation for repetitive tasks.', 'medium'),
+(NULL, 3, 'Optimize your existing practices and focus on monitoring and metrics. Begin advanced automation initiatives.', 'medium'),
+(NULL, 4, 'Implement continuous improvement practices. Leverage advanced features like service mesh, GitOps, and AI-driven insights.', 'low'),
+(NULL, 5, 'Maintain excellence through innovation. Share your practices with the community and contribute to ecosystem improvements.', 'low')
 ON CONFLICT DO NOTHING;
 
 -- Success message
