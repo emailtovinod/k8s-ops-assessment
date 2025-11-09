@@ -1,0 +1,112 @@
+import axios from 'axios';
+
+// Get the API base URL from environment variables
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api/v1';
+
+// Set up an axios instance
+const api = axios.create({
+  baseURL: API_URL,
+});
+
+// We need a way to set the auth token.
+// This should be called from your auth context/store after login.
+export const setAuthToken = (token: string | null) => {
+  if (token) {
+    api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+  } else {
+    delete api.defaults.headers.common['Authorization'];
+  }
+};
+
+// --- API Types (should be in a shared types file) ---
+export interface Category {
+  id: string;
+  name: string;
+  slug: string;
+}
+
+export interface QuestionOption {
+  id: string;
+  option_text: string;
+  maturity_level: number;
+}
+
+export interface Question {
+  id: string;
+  category_id: string;
+  question_text: string;
+  description: string;
+  options: QuestionOption[];
+}
+
+export interface Assessment {
+  id: string;
+  status: string;
+  progress_percentage: number;
+}
+
+export interface CurrentQuestionResponse {
+  assessmentId: string;
+  status: string;
+  progress: number;
+  totalQuestions: number;
+  question: Question | null;
+  isCompleted: boolean;
+}
+
+export interface SubmitAnswerResponse {
+  nextQuestion: Question | null;
+  progress: number;
+  isCompleted: boolean;
+}
+
+// --- API Methods ---
+
+/**
+ * Creates a new assessment or gets the existing draft.
+ */
+export const createOrGetAssessment = async (): Promise<Assessment> => {
+  const response = await api.post<any>('/assessments');
+  return response.data.data;
+};
+
+/**
+ * Gets the current question for an assessment.
+ */
+export const getCurrentQuestion = async (assessmentId: string): Promise<CurrentQuestionResponse> => {
+  const response = await api.get<any>(`/assessments/${assessmentId}/current`);
+  return response.data.data;
+};
+
+/**
+ * Submits an answer for a question.
+ */
+export const submitAnswer = async (
+  assessmentId: string,
+  questionId: string,
+  selectedOptionId: string
+): Promise<SubmitAnswerResponse> => {
+  const response = await api.post<any>(`/assessments/${assessmentId}/answer`, {
+    questionId,
+    selectedOptionId,
+  });
+  return response.data.data;
+};
+
+/**
+ * Marks an assessment as complete.
+ */
+export const completeAssessment = async (assessmentId: string): Promise<any> => {
+  const response = await api.post<any>(`/assessments/${assessmentId}/complete`);
+  return response.data.data;
+};
+
+/**
+ * Gets all assessment categories.
+ */
+export const getCategories = async (): Promise<Category[]> => {
+  const response = await api.get<any>('/assessments/meta/categories');
+  return response.data.data;
+};
+
+export default api;

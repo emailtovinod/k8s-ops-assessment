@@ -2,26 +2,27 @@ import { Router, Request, Response } from 'express';
 import { assessmentService } from './assessmentService';
 import { submitAnswerSchema } from './validation';
 import { ZodError } from 'zod';
+// We need to import the middleware. Adjust path if necessary.
+import { authMiddleware } from '../../shared/middleware/authMiddleware';
 
 const router = Router();
 
 // Middleware to extract user from token (simplified - in production use proper auth middleware)
-interface AuthenticatedRequest extends Request {
-  user?: {
-    userId: string;
-    organizationId: string;
-    role: string;
-  };
-}
+// The 'AuthenticatedRequest' is now fulfilled by the 'authMiddleware'
+type AuthenticatedRequest = Request;
+
+// === ALL ROUTES BEYOND THIS POINT REQUIRE AUTHENTICATION ===
+router.use(authMiddleware);
 
 // Create new assessment or get existing draft
 router.post('/', async (req: AuthenticatedRequest, res: Response) => {
   try {
-    // In production, get from auth middleware
-    const userId = req.body.userId || req.user?.userId;
-    const organizationId = req.body.organizationId || req.user?.organizationId;
+    // CRITICAL: Get user ID from the validated token, NOT the body.
+    const userId = req.user?.userId;
+    const organizationId = req.user?.organizationId;
 
     if (!userId || !organizationId) {
+      // This should technically be caught by authMiddleware, but as a safeguard:
       return res.status(401).json({
         success: false,
         error: 'Authentication required',
@@ -46,7 +47,8 @@ router.post('/', async (req: AuthenticatedRequest, res: Response) => {
 // Get in-progress assessment
 router.get('/in-progress', async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const userId = req.query.userId as string || req.user?.userId;
+    // CRITICAL: Get user ID from the validated token, NOT query params.
+    const userId = req.user?.userId;
 
     if (!userId) {
       return res.status(401).json({
@@ -81,6 +83,9 @@ router.get('/in-progress', async (req: AuthenticatedRequest, res: Response) => {
 router.get('/:id', async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
+    // We should also validate that this user is allowed to see this assessment
+    // (e.g., req.user.organizationId === assessment.organizationId)
+    // For now, just getting the data.
     const assessment = await assessmentService.getAssessment(id);
 
     return res.status(200).json({
@@ -107,7 +112,8 @@ router.get('/:id', async (req: AuthenticatedRequest, res: Response) => {
 router.get('/:id/current', async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
-    const userId = req.query.userId as string || req.user?.userId;
+    // CRITICAL: Get user ID from the validated token, NOT query params.
+    const userId = req.user?.userId;
 
     if (!userId) {
       return res.status(401).json({
@@ -143,7 +149,8 @@ router.get('/:id/current', async (req: AuthenticatedRequest, res: Response) => {
 router.post('/:id/answer', async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
-    const userId = req.body.userId || req.user?.userId;
+    // CRITICAL: Get user ID from the validated token, NOT the body.
+    const userId = req.user?.userId;
 
     if (!userId) {
       return res.status(401).json({
@@ -151,7 +158,8 @@ router.post('/:id/answer', async (req: AuthenticatedRequest, res: Response) => {
         error: 'Authentication required',
       });
     }
-
+    
+    // We parse the *body* for answer data, but NOT for user data
     const data = submitAnswerSchema.parse(req.body);
 
     const result = await assessmentService.submitAnswer(
@@ -193,7 +201,8 @@ router.post('/:id/answer', async (req: AuthenticatedRequest, res: Response) => {
 router.post('/:id/complete', async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
-    const userId = req.body.userId || req.user?.userId;
+    // CRITICAL: Get user ID from the validated token, NOT the body.
+    const userId = req.user?.userId;
 
     if (!userId) {
       return res.status(401).json({
@@ -224,6 +233,11 @@ router.post('/:id/complete', async (req: AuthenticatedRequest, res: Response) =>
     });
   }
 });
+
+// --- Public or Admin-Only Meta Routes ---
+// These routes do not *need* to be behind the standard auth middleware
+// if they are for public consumption (like getting categories)
+// For this PR, we will keep them authenticated.
 
 // Get all categories
 router.get('/meta/categories', async (_req: Request, res: Response) => {
