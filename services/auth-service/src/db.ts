@@ -1,7 +1,13 @@
 import { Pool } from 'pg';
 
+// CRITICAL: Remove hardcoded fallback. Rely *only* on the env variable.
+const connectionString = process.env.DATABASE_URL;
+if (!connectionString) {
+  throw new Error("DATABASE_URL environment variable is not set.");
+}
+
 const pool = new Pool({
-  connectionString: process.env.DATABASE_URL || 'postgresql://k8sassessment:devpassword@localhost:5432/k8sassessment',
+  connectionString: connectionString,
   max: 20,
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 2000,
