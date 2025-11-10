@@ -14,12 +14,5 @@ resources:
 - ../../base/results-service/deployment.yaml
 - ../../base/user-portal/deployment.yaml
 - ../../base/admin-portal/deployment.yaml
-
-secretGenerator:
-- name: k8s-assessment-secrets
-  namespace: k8s-assessment
-  # This file must be created locally and is in .gitignore
-  # See kubernetes/base/secrets/secrets.env.example
-  envs:
-  - secrets/secrets.env
-  type: Opaque
+- ../../base/secrets/application-secrets.yaml # <-- ADDED: Explicitly reference the pre-defined Secret
+# NOTE: The 'secretGenerator' block below was removed to resolve the build conflict.

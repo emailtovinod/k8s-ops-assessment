@@ -1,15 +1,25 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+namespace: k8s-assessment
+
 resources:
-  - namespace.yaml
-  - postgres/statefulset.yaml
-  - redis/statefulset.yaml
-  - config/application-config.yaml
-  - secrets/application-secrets.yaml
-  - auth-service/deployment.yaml
-  - user-service/deployment.yaml
-  - organization-service/deployment.yaml
-  - assessment-service/deployment.yaml
-  - results-service/deployment.yaml
-  - user-portal/deployment.yaml
-  - admin-portal/deployment.yaml
+- ../../base/namespace.yaml
+- ../../base/config/application-config.yaml
+- ../../base/postgres/statefulset.yaml
+- ../../base/redis/statefulset.yaml
+- ../../base/auth-service/deployment.yaml
+- ../../base/user-service/deployment.yaml
+- ../../base/organization-service/deployment.yaml
+- ../../base/assessment-service/deployment.yaml
+- ../../base/results-service/deployment.yaml
+- ../../base/user-portal/deployment.yaml
+- ../../base/admin-portal/deployment.yaml
+
+secretGenerator:
+- name: k8s-assessment-secrets
+  namespace: k8s-assessment
+  # This file must be created locally and is in .gitignore
+  # See kubernetes/base/secrets/secrets.env.example
+  envs:
+  - secrets/secrets.env
+  type: Opaque
