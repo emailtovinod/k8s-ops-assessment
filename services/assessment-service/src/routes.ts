@@ -1,4 +1,5 @@
 import { Router, Request, Response } from 'express';
+import { ZodError } from 'zod';
 import { assessmentService } from './assessmentService';
 import { submitAnswerSchema } from './validation';
 import { ZodError } from 'zod';
@@ -16,7 +17,7 @@ type AuthenticatedRequest = Request;
 router.use(authMiddleware);
 
 // Create new assessment or get existing draft
-router.post('/', async (req: AuthenticatedRequest, res: Response) => {
+router.post('/', authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
   try {
     // CRITICAL: Get user ID from the validated token, NOT the body.
     const userId = req.user?.userId;
@@ -46,7 +47,7 @@ router.post('/', async (req: AuthenticatedRequest, res: Response) => {
 });
 
 // Get in-progress assessment
-router.get('/in-progress', async (req: AuthenticatedRequest, res: Response) => {
+router.get('/in-progress', authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
   try {
     // CRITICAL: Get user ID from the validated token, NOT query params.
     const userId = req.user?.userId;
@@ -81,7 +82,7 @@ router.get('/in-progress', async (req: AuthenticatedRequest, res: Response) => {
 });
 
 // Get assessment by ID
-router.get('/:id', async (req: AuthenticatedRequest, res: Response) => {
+router.get('/:id', authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
     // We should also validate that this user is allowed to see this assessment
@@ -94,11 +95,20 @@ router.get('/:id', async (req: AuthenticatedRequest, res: Response) => {
       data: assessment,
     });
   } catch (error) {
-    if (error instanceof Error && error.message === 'Assessment not found') {
-      return res.status(404).json({
-        success: false,
-        error: error.message,
-      });
+    if (error instanceof Error) {
+      if (error.message === 'Assessment not found') {
+        return res.status(404).json({
+          success: false,
+          error: error.message,
+        });
+      }
+
+      if (error.message === 'Unauthorized access to assessment') {
+        return res.status(403).json({
+          success: false,
+          error: error.message,
+        });
+      }
     }
 
     console.error('Get assessment error:', error);
@@ -110,7 +120,7 @@ router.get('/:id', async (req: AuthenticatedRequest, res: Response) => {
 });
 
 // Get current question for assessment
-router.get('/:id/current', async (req: AuthenticatedRequest, res: Response) => {
+router.get('/:id/current', authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
     // CRITICAL: Get user ID from the validated token, NOT query params.
@@ -130,12 +140,20 @@ router.get('/:id/current', async (req: AuthenticatedRequest, res: Response) => {
       data: result,
     });
   } catch (error) {
-    if (error instanceof Error && 
-        (error.message.includes('not found') || error.message.includes('unauthorized'))) {
-      return res.status(404).json({
-        success: false,
-        error: error.message,
-      });
+    if (error instanceof Error) {
+      if (error.message.includes('not found')) {
+        return res.status(404).json({
+          success: false,
+          error: error.message,
+        });
+      }
+
+      if (error.message.includes('unauthorized')) {
+        return res.status(403).json({
+          success: false,
+          error: error.message,
+        });
+      }
     }
 
     console.error('Get current question error:', error);
@@ -147,7 +165,7 @@ router.get('/:id/current', async (req: AuthenticatedRequest, res: Response) => {
 });
 
 // Submit answer
-router.post('/:id/answer', async (req: AuthenticatedRequest, res: Response) => {
+router.post('/:id/answer', authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
     // CRITICAL: Get user ID from the validated token, NOT the body.
@@ -184,6 +202,13 @@ router.post('/:id/answer', async (req: AuthenticatedRequest, res: Response) => {
     }
 
     if (error instanceof Error) {
+      if (error.message === 'Assessment not found or unauthorized' || error.message.includes('unauthorized')) {
+        return res.status(403).json({
+          success: false,
+          error: error.message,
+        });
+      }
+
       return res.status(400).json({
         success: false,
         error: error.message,
@@ -199,7 +224,7 @@ router.post('/:id/answer', async (req: AuthenticatedRequest, res: Response) => {
 });
 
 // Complete assessment
-router.post('/:id/complete', async (req: AuthenticatedRequest, res: Response) => {
+router.post('/:id/complete', authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
     // CRITICAL: Get user ID from the validated token, NOT the body.
@@ -221,6 +246,13 @@ router.post('/:id/complete', async (req: AuthenticatedRequest, res: Response) =>
     });
   } catch (error) {
     if (error instanceof Error) {
+      if (error.message.includes('unauthorized')) {
+        return res.status(403).json({
+          success: false,
+          error: error.message,
+        });
+      }
+
       return res.status(400).json({
         success: false,
         error: error.message,

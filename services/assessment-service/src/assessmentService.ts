@@ -37,9 +37,7 @@ export class AssessmentService {
       );
 
       if (existing.rows.length > 0) {
-        // Return existing assessment
-        const assessment = await this.getAssessment(existing.rows[0].id);
-        return assessment;
+        return this.getAssessment(existing.rows[0].id, userId);
       }
 
       // Create new assessment
@@ -53,8 +51,6 @@ export class AssessmentService {
       await client.query('COMMIT');
 
       const assessment = result.rows[0];
-
-      // Get first question
       const firstQuestion = await this.getNextQuestion(assessment.id);
 
       return {
@@ -76,7 +72,7 @@ export class AssessmentService {
     }
   }
 
-  async getAssessment(assessmentId: string) {
+  async getAssessment(assessmentId: string, requestingUserId?: string) {
     const result = await pool.query(
       `SELECT id, user_id, organization_id, status, progress_percentage, 
               started_at, submitted_at, completed_at
@@ -88,15 +84,21 @@ export class AssessmentService {
       throw new Error('Assessment not found');
     }
 
+    const row = result.rows[0];
+
+    if (requestingUserId && row.user_id !== requestingUserId) {
+      throw new Error('Unauthorized access to assessment');
+    }
+
     return {
-      id: result.rows[0].id,
-      userId: result.rows[0].user_id,
-      organizationId: result.rows[0].organization_id,
-      status: result.rows[0].status,
-      progressPercentage: result.rows[0].progress_percentage,
-      startedAt: result.rows[0].started_at,
-      submittedAt: result.rows[0].submitted_at,
-      completedAt: result.rows[0].completed_at,
+      id: row.id,
+      userId: row.user_id,
+      organizationId: row.organization_id,
+      status: row.status,
+      progressPercentage: row.progress_percentage,
+      startedAt: row.started_at,
+      submittedAt: row.submitted_at,
+      completedAt: row.completed_at,
     };
   }
 

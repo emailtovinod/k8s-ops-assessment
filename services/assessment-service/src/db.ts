@@ -1,5 +1,7 @@
+import dotenv from 'dotenv';
 import { Pool } from 'pg';
 
+dotenv.config();
 // CRITICAL: Remove hardcoded fallback. Rely *only* on the env variable.
 const connectionString = process.env.DATABASE_URL;
 if (!connectionString) {

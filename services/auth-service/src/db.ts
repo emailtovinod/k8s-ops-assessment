@@ -1,3 +1,4 @@
+import dotenv from 'dotenv';
 import { Pool } from 'pg';
 
 // CRITICAL: Remove hardcoded fallback. Rely *only* on the env variable.
