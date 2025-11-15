@@ -1,15 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { JWTPayload } from '../types';
-
-// Extend Express Request type to include user
-declare global {
-  namespace Express {
-    interface Request {
-      user?: JWTPayload;
-    }
-  }
-}
+import '../types/express';
 
 export const authMiddleware = (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -28,7 +20,7 @@ export const authMiddleware = (req: Request, res: Response, next: NextFunction) 
     try {
       const decoded = jwt.verify(token, jwtSecret) as JWTPayload;
       req.user = decoded;
-      next();
+      return next();
     } catch (error) {
       if (error instanceof jwt.TokenExpiredError) {
         return res.status(401).json({
@@ -64,10 +56,10 @@ export const adminOnly = (req: Request, res: Response, next: NextFunction) => {
     });
   }
 
-  next();
+  return next();
 };
 
-export const optionalAuth = (req: Request, res: Response, next: NextFunction) => {
+export const optionalAuth = (req: Request, _res: Response, next: NextFunction) => {
   const authHeader = req.headers.authorization;
 
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -84,5 +76,5 @@ export const optionalAuth = (req: Request, res: Response, next: NextFunction) =>
     // Continue without authentication
   }
 
-  next();
+  return next();
 };
