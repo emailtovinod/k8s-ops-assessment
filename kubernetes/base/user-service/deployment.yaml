@@ -39,6 +39,11 @@ spec:
             configMapKeyRef:
               name: k8s-assessment-config
               key: redis-url
+        - name: JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: k8s-assessment-secrets
+              key: jwt-secret
         resources:
           requests:
             cpu: "100m"
@@ -58,6 +63,14 @@ spec:
             port: 3001
           initialDelaySeconds: 5
           periodSeconds: 5
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 1001
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
 ---
 apiVersion: v1
 kind: Service

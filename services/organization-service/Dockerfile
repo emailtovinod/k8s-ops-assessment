@@ -1,6 +1,9 @@
 # Multi-stage build for Organization Service
 FROM node:20-alpine AS builder
 
+# Set shell for consistency
+SHELL ["/bin/sh", "-c"]
+
 WORKDIR /app
 
 # Copy package files
@@ -19,13 +22,16 @@ RUN npm run build
 # Production stage
 FROM node:20-alpine
 
+# Set shell for consistency
+SHELL ["/bin/sh", "-c"]
+
 WORKDIR /app
 
 # Copy package files
 COPY package*.json ./
 
 # Install production dependencies only
-RUN npm install --only=production
+RUN npm ci --omit=dev
 
 # Copy built files from builder
 COPY --from=builder /app/dist ./dist
