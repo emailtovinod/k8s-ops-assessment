@@ -1,0 +1,42 @@
+# PostgreSQL StatefulSet Strategic Merge Patch
+# This patch can be used to customize the PostgreSQL deployment for different environments
+# without modifying the base configuration
+
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  namespace: k8s-assessment
+  annotations:
+    # Add environment-specific annotations here
+    environment: "local"
+spec:
+  # You can override replicas for HA setups in production
+  # replicas: 3
+  
+  # Customize update strategy per environment
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      partition: 0
+  
+  template:
+    spec:
+      containers:
+      - name: postgres
+        # Override image tag for specific PostgreSQL version
+        # image: postgres:14-alpine
+        
+        # Adjust resources for environment
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"  # Lower for local development
+            cpu: "500m"
+        
+        # Override environment variables if needed
+        # env:
+        # - name: POSTGRES_SHARED_BUFFERS
+        #   value: "128MB"

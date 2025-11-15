@@ -6,6 +6,10 @@ set -e
 
 echo "🚀 Deploying K8s Operations Maturity Assessment to Kind (StatefulSet version)..."
 
+# Colors for output
+YELLOW='\033[1;33m'
+NC='\033[0m' # No Color
+
 # Check if Kind cluster exists
 if ! kind get clusters | grep -q "k8s-assessment"; then
     echo "❌ Kind cluster 'k8s-assessment' not found. Run ./scripts/setup-kind.sh first"
@@ -15,9 +19,38 @@ fi
 # Switch to Kind context
 kubectl config use-context kind-k8s-assessment
 
+# Check if StatefulSets already exist
+POSTGRES_EXISTS=$(kubectl get statefulset postgres -n k8s-assessment 2>/dev/null | wc -l)
+if [ "$POSTGRES_EXISTS" -gt 0 ]; then
+    echo ""
+    echo -e "${YELLOW}⚠️  WARNING: PostgreSQL StatefulSet already exists!${NC}"
+    echo ""
+    echo "If you need to modify immutable fields (serviceName, selector, volumeClaimTemplates),"
+    echo "you must delete and recreate the StatefulSet."
+    echo ""
+    echo "Options:"
+    echo "  1. Skip PostgreSQL deployment (continue with services only)"
+    echo "  2. Use the migration script: ./scripts/postgres-migrate.sh"
+    echo "  3. Manual deletion: kubectl delete statefulset postgres -n k8s-assessment --cascade=orphan"
+    echo ""
+    echo "See POSTGRES_DEPLOYMENT_GUIDE.md for detailed instructions."
+    echo ""
+    read -p "Continue deployment (will skip StatefulSet recreation)? (yes/no): " -r
+    echo
+    if [[ ! $REPLY =~ ^[Yy][Ee][Ss]$ ]]; then
+        echo "Deployment cancelled. Use ./scripts/postgres-migrate.sh to safely recreate StatefulSets."
+        exit 0
+    fi
+    SKIP_STATEFULSETS=true
+else
+    SKIP_STATEFULSETS=false
+fi
+
 # Create namespace if it doesn't exist
 echo "📦 Creating namespace..."
 kubectl apply -f kubernetes/base/namespace.yaml
+
+if [ "$SKIP_STATEFULSETS" = false ]; then
 
 # Deploy PostgreSQL using StatefulSet
 echo "🐘 Deploying PostgreSQL with StatefulSet..."
@@ -77,6 +110,13 @@ echo "🔍 Testing Redis connection..."
 kubectl exec -n k8s-assessment redis-0 -- redis-cli ping
 
 echo "✅ Redis is working!"
+
+else
+    echo ""
+    echo "⏭️  Skipping StatefulSet deployment (already exists)"
+    echo "   Using existing PostgreSQL and Redis instances"
+    echo ""
+fi
 
 # Build and load Docker images
 echo ""

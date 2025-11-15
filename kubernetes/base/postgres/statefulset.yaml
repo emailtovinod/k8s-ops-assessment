@@ -62,12 +62,20 @@ metadata:
   namespace: k8s-assessment
   labels:
     app: postgres
+  annotations:
+    kubernetes.io/description: "PostgreSQL database for K8s Assessment application"
+    deployment.kubernetes.io/revision: "1"
 spec:
   serviceName: postgres
   replicas: 1
+  minReadySeconds: 10
   selector:
     matchLabels:
       app: postgres
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      partition: 0
   template:
     metadata:
       labels:
