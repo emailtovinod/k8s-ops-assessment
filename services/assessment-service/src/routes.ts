@@ -2,8 +2,9 @@ import { Router, Request, Response } from 'express';
 import { assessmentService } from './assessmentService';
 import { submitAnswerSchema } from './validation';
 import { ZodError } from 'zod';
-// We need to import the middleware. Adjust path if necessary.
-import { authMiddleware } from '../../shared/middleware/authMiddleware';
+// Import the middleware using the @shared alias
+import { authMiddleware } from '@shared/middleware/authMiddleware';
+import '@shared/types/express';
 
 const router = Router();
 
