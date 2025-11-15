@@ -3,16 +3,16 @@ kind: Kustomization
 namespace: k8s-assessment
 
 resources:
-- ../../base/namespace.yaml
-- ../../base/config/application-config.yaml
-- ../../base/postgres/statefulset.yaml
-- ../../base/redis/statefulset.yaml
-- ../../base/auth-service/deployment.yaml
-- ../../base/user-service/deployment.yaml
-- ../../base/organization-service/deployment.yaml
-- ../../base/assessment-service/deployment.yaml
-- ../../base/results-service/deployment.yaml
-- ../../base/user-portal/deployment.yaml
-- ../../base/admin-portal/deployment.yaml
-- ../../base/secrets/application-secrets.yaml # <-- ADDED: Explicitly reference the pre-defined Secret
+- namespace.yaml
+- config/application-config.yaml
+- postgres/statefulset.yaml
+- redis/statefulset.yaml
+- auth-service/deployment.yaml
+- user-service/deployment.yaml
+- organization-service/deployment.yaml
+- assessment-service/deployment.yaml
+- results-service/deployment.yaml
+- user-portal/deployment.yaml
+- admin-portal/deployment.yaml
+- secrets/application-secrets.yaml # <-- ADDED: Explicitly reference the pre-defined Secret
 # NOTE: The 'secretGenerator' block below was removed to resolve the build conflict.
