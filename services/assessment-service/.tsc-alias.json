@@ -1,6 +1,0 @@
-{
-  "resolveFullPaths": true,
-  "replacers": {
-    "@shared": "../../shared"
-  }
-}
