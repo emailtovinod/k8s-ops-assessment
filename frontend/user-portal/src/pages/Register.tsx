@@ -4,11 +4,13 @@ import { z } from 'zod'
 import { Link, useNavigate } from 'react-router-dom'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
+import { useState } from 'react'
 
 const registerSchema = z
   .object({
     name: z.string().min(2, 'Name must be at least 2 characters'),
     email: z.string().email('Please enter a valid email address'),
+    organizationName: z.string().min(2, 'Organization name must be at least 2 characters'),
     password: z
       .string()
       .min(8, 'Password must be at least 8 characters')
@@ -30,6 +32,8 @@ type RegisterFormData = z.infer<typeof registerSchema>
 
 export function Register() {
   const navigate = useNavigate()
+  const [submitError, setSubmitError] = useState<string | null>(null)
+
   const {
     register,
     handleSubmit,
@@ -56,11 +60,36 @@ export function Register() {
   const strengthColors = ['', 'bg-[rgb(var(--error))]', 'bg-[rgb(var(--warning))]', 'bg-[rgb(var(--accent))]', 'bg-[rgb(var(--success))]', 'bg-[rgb(var(--success))]']
 
   const onSubmit = async (data: RegisterFormData) => {
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1000))
-    console.log('Register data:', data)
-    // Navigate to dashboard after successful registration
-    navigate('/')
+    setSubmitError(null)
+
+    try {
+      const response = await fetch('/api/v1/auth/register', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          name: data.name,
+          email: data.email,
+          password: data.password,
+          organizationName: data.organizationName,
+        }),
+      })
+
+      const result = await response.json()
+
+      if (!response.ok) {
+        throw new Error(result.error || result.message || 'Registration failed')
+      }
+
+      console.log('Registration successful:', result)
+      // Navigate to dashboard or login page after successful registration
+      // For now, redirect to login as per typical flow, or dashboard if auto-logged in
+      navigate('/login')
+    } catch (error) {
+      console.error('Registration error:', error)
+      setSubmitError(error instanceof Error ? error.message : 'An unexpected error occurred')
+    }
   }
 
   return (
@@ -72,6 +101,12 @@ export function Register() {
             Join us to start your K8s maturity assessment
           </p>
         </div>
+
+        {submitError && (
+          <div className="mb-6 p-4 rounded-lg bg-[rgb(var(--error))]/10 border border-[rgb(var(--error))]/20 text-[rgb(var(--error))] text-sm">
+            {submitError}
+          </div>
+        )}
 
         <form onSubmit={handleSubmit(onSubmit)} noValidate>
           <div className="space-y-5">
@@ -125,6 +160,33 @@ export function Register() {
               {errors.email && (
                 <p id="email-error" className="mt-1.5 text-sm text-[rgb(var(--error))]" role="alert">
                   {errors.email.message}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label
+                htmlFor="organizationName"
+                className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-2"
+              >
+                Organization Name
+              </label>
+              <input
+                id="organizationName"
+                type="text"
+                autoComplete="organization"
+                className={`w-full rounded-lg border px-4 py-2.5 text-[rgb(var(--text))] bg-[rgb(var(--surface-secondary))] transition focus:outline-none focus:ring-2 focus:ring-offset-2 ${
+                  errors.organizationName
+                    ? 'border-[rgb(var(--error))] focus:ring-[rgb(var(--error))]'
+                    : 'border-[rgb(var(--border-subtle))] focus:ring-[rgb(var(--brand))]'
+                }`}
+                {...register('organizationName')}
+                aria-invalid={errors.organizationName ? 'true' : 'false'}
+                aria-describedby={errors.organizationName ? 'organization-error' : undefined}
+              />
+              {errors.organizationName && (
+                <p id="organization-error" className="mt-1.5 text-sm text-[rgb(var(--error))]" role="alert">
+                  {errors.organizationName.message}
                 </p>
               )}
             </div>
